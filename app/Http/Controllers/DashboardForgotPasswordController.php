@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Notifications\CustomResetPasswordNotification;
 use App\Services\WhatsAppService;
 use Carbon\Carbon;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -19,7 +22,35 @@ class DashboardForgotPasswordController extends Controller
         return view('auth.forgot-password');
     }
 
-    public function sendOtp(Request $request, WhatsAppService $waService): RedirectResponse
+    public function sendReset(Request $request, WhatsAppService $waService): RedirectResponse
+    {
+        $method = $request->input('method', 'email');
+
+        if ($method === 'whatsapp') {
+            return $this->sendWhatsAppOtp($request, $waService);
+        }
+
+        $request->validate([
+            'email' => 'required|email',
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+        ]);
+
+        $user = User::where('email', $request->email)->first();
+
+        if (!$user || !$user->isInternal()) {
+            return back()->with('status', 'Jika email terdaftar sebagai akun dashboard, tautan reset password telah dikirim.');
+        }
+
+        $token = Password::broker()->createToken($user);
+        $resetUrl = route('password.reset.token', ['token' => $token, 'email' => $user->email]);
+        $user->notify(new CustomResetPasswordNotification($resetUrl, 'Dashboard SIMA-APOTEK'));
+
+        return back()->with('status', 'Tautan reset password telah dikirim ke email Anda. Silakan periksa kotak masuk atau folder spam.');
+    }
+
+    private function sendWhatsAppOtp(Request $request, WhatsAppService $waService): RedirectResponse
     {
         $request->validate([
             'phone' => 'required|string',
@@ -31,7 +62,7 @@ class DashboardForgotPasswordController extends Controller
 
         if (!$user) {
             return back()
-                ->withInput($request->only('phone'))
+                ->withInput($request->only('phone', 'method'))
                 ->withErrors(['phone' => 'Nomor WhatsApp tidak terdaftar sebagai akun dashboard.']);
         }
 
@@ -63,7 +94,7 @@ class DashboardForgotPasswordController extends Controller
         }
 
         return back()
-            ->withInput($request->only('phone'))
+            ->withInput($request->only('phone', 'method'))
             ->withErrors(['phone' => 'Gagal mengirim kode OTP ke WhatsApp. Silakan coba lagi.']);
     }
 
@@ -124,8 +155,57 @@ class DashboardForgotPasswordController extends Controller
         return view('auth.reset-password');
     }
 
+    public function showEmailResetForm(Request $request, string $token): View
+    {
+        return view('auth.reset-password', [
+            'token' => $token,
+            'email' => $request->query('email', ''),
+        ]);
+    }
+
     public function resetPassword(Request $request): RedirectResponse
     {
+        if ($request->filled('token')) {
+            $request->validate([
+                'token' => 'required',
+                'email' => 'required|email',
+                'password' => 'required|string|min:8|confirmed',
+            ], [
+                'email.required' => 'Email wajib diisi.',
+                'email.email' => 'Format email tidak valid.',
+                'password.required' => 'Password baru wajib diisi.',
+                'password.min' => 'Password baru minimal 8 karakter.',
+                'password.confirmed' => 'Konfirmasi password tidak cocok.',
+            ]);
+
+            $user = User::where('email', $request->email)->first();
+            if (!$user || !$user->isInternal()) {
+                return back()->withErrors(['email' => 'Token reset password atau email tidak valid.']);
+            }
+
+            $status = Password::reset(
+                $request->only('email', 'password', 'password_confirmation', 'token'),
+                function (User $user, string $password) {
+                    $user->forceFill([
+                        'password' => Hash::make($password),
+                        'remember_token' => Str::random(60),
+                    ])->save();
+
+                    event(new PasswordReset($user));
+                }
+            );
+
+            if ($status === Password::PASSWORD_RESET) {
+                return redirect()
+                    ->route('login')
+                    ->with('status', 'Password Anda berhasil direset. Silakan masuk dengan password baru.');
+            }
+
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors(['email' => 'Token reset password tidak valid atau sudah kedaluwarsa.']);
+        }
+
         $request->validate([
             'password' => 'required|string|min:8|confirmed',
         ], [

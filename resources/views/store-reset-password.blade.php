@@ -90,6 +90,13 @@
 
         <form action="{{ route('store.password.update') }}" method="POST">
             @csrf
+            @if (isset($token))
+                <input type="hidden" name="token" value="{{ $token }}">
+                <div class="form-group">
+                    <label class="form-label" for="email">Alamat Email</label>
+                    <input type="email" id="email" name="email" class="form-control" value="{{ old('email', $email ?? '') }}" required>
+                </div>
+            @endif
             
             <div class="form-group">
                 <label class="form-label" for="password">Password Baru</label>

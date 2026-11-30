@@ -36,12 +36,20 @@ Route::middleware(['customer'])->group(function () {
     Route::post('/store/register', [StoreAuthController::class, 'register'])->name('store.register.store');
     Route::post('/store/logout', [StoreAuthController::class, 'logout'])->name('store.logout');
 
-    // Forgot Password (WhatsApp OTP)
+    // Store Account Verification (Default: Email Link, Opsi Lain: WhatsApp OTP)
+    Route::get('/store/verify-account', [StoreAuthController::class, 'showVerificationNotice'])->name('store.verification.notice');
+    Route::post('/store/verify-account/email/resend', [StoreAuthController::class, 'resendVerificationEmail'])->middleware('throttle:5,1')->name('store.verification.resend');
+    Route::get('/store/email/verify/{id}/{hash}', [StoreAuthController::class, 'verifyEmailLink'])->middleware('signed')->name('store.verification.verify');
+    Route::post('/store/verify-account/whatsapp/send', [StoreAuthController::class, 'sendVerificationWhatsapp'])->middleware('throttle:5,1')->name('store.verification.whatsapp.send');
+    Route::post('/store/verify-account/whatsapp/verify', [StoreAuthController::class, 'verifyWhatsappOtp'])->name('store.verification.whatsapp.verify');
+
+    // Forgot Password (Default: Email Link, Opsi Lain: WhatsApp OTP)
     Route::get('/store/forgot-password', [\App\Http\Controllers\StoreForgotPasswordController::class, 'showForgotForm'])->name('store.password.request');
-    Route::post('/store/forgot-password/send-otp', [\App\Http\Controllers\StoreForgotPasswordController::class, 'sendOtp'])->middleware('throttle:5,1')->name('store.password.email'); // keep typical laravel name or custom
+    Route::post('/store/forgot-password/send-otp', [\App\Http\Controllers\StoreForgotPasswordController::class, 'sendReset'])->middleware('throttle:5,1')->name('store.password.email');
     Route::get('/store/forgot-password/verify', [\App\Http\Controllers\StoreForgotPasswordController::class, 'showVerifyForm'])->name('store.password.verify');
     Route::post('/store/forgot-password/verify', [\App\Http\Controllers\StoreForgotPasswordController::class, 'verifyOtp'])->name('store.password.verify.post');
     Route::get('/store/reset-password', [\App\Http\Controllers\StoreForgotPasswordController::class, 'showResetForm'])->name('store.password.reset.form');
+    Route::get('/store/reset-password/{token}', [\App\Http\Controllers\StoreForgotPasswordController::class, 'showEmailResetForm'])->name('store.password.reset.token');
     Route::post('/store/reset-password', [\App\Http\Controllers\StoreForgotPasswordController::class, 'resetPassword'])->name('store.password.update');
 
 

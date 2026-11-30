@@ -26,13 +26,14 @@ Route::get('/login', function () {
 Route::post('/login', [AuthController::class, 'login'])->name('login');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-// Dashboard Forgot & Reset Password via WhatsApp OTP (Staff & Admin)
+// Dashboard Forgot & Reset Password via Email or WhatsApp OTP (Staff & Admin)
 Route::middleware('guest')->group(function () {
     Route::get('/forgot-password', [DashboardForgotPasswordController::class, 'showForgotForm'])->name('password.request');
-    Route::post('/forgot-password', [DashboardForgotPasswordController::class, 'sendOtp'])->name('password.email');
+    Route::post('/forgot-password', [DashboardForgotPasswordController::class, 'sendReset'])->name('password.email');
     Route::get('/forgot-password/verify', [DashboardForgotPasswordController::class, 'showVerifyForm'])->name('password.verify');
     Route::post('/forgot-password/verify', [DashboardForgotPasswordController::class, 'verifyOtp'])->name('password.verify.submit');
     Route::get('/reset-password', [DashboardForgotPasswordController::class, 'showResetForm'])->name('password.reset');
+    Route::get('/reset-password/{token}', [DashboardForgotPasswordController::class, 'showEmailResetForm'])->name('password.reset.token');
     Route::post('/reset-password', [DashboardForgotPasswordController::class, 'resetPassword'])->name('password.update');
 });
 

@@ -29,14 +29,14 @@
             border: 1px solid #F0F0F0;
         }
 
-        .logo-container { text-align: center; margin-bottom: 40px; }
+        .logo-container { text-align: center; margin-bottom: 35px; }
         .logo-text { font-size: 1.8rem; font-weight: 800; color: var(--primary-blue); letter-spacing: -0.02em; }
         .logo-text span { color: var(--text-dark); }
 
         .back-link { display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--text-light); font-size: 0.9rem; margin-bottom: 25px; transition: color 0.2s; }
         .back-link:hover { color: var(--primary-blue); }
 
-        .form-header { margin-bottom: 30px; text-align: center; }
+        .form-header { margin-bottom: 28px; text-align: center; }
         .form-header h1 { font-size: 1.6rem; font-weight: 700; color: var(--text-dark); margin-bottom: 8px; }
         .form-header p { color: var(--text-light); font-size: 0.95rem; line-height: 1.5; }
 
@@ -74,12 +74,50 @@
         .btn-auth:hover { background: #0066BA; transform: translateY(-1px); box-shadow: 0 8px 20px rgba(0, 118, 214, 0.2); }
         .btn-auth:active { transform: translateY(0); }
 
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 22px 0;
+            color: var(--text-light);
+            font-size: 0.85rem;
+        }
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: #EAEAEA;
+        }
+
+        .btn-alt {
+            width: 100%;
+            background: #fff;
+            color: #333;
+            padding: 13px;
+            border-radius: 14px;
+            border: 1.5px solid #EAEAEA;
+            font-size: 0.92rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+        .btn-alt:hover { border-color: var(--primary-blue); background: #F8FAFF; }
+
+        .hidden { display: none; }
+
         @media (max-width: 480px) {
             .auth-card { padding: 40px 25px; border-radius: 0; border: none; box-shadow: none; background: transparent; }
         }
     </style>
 </head>
 <body>
+    @php
+        $initialMethod = old('method', $errors->has('phone') ? 'whatsapp' : 'email');
+    @endphp
 
     <div class="auth-card">
         <a href="{{ route('store.login') }}" class="back-link">
@@ -92,19 +130,44 @@
 
         <div class="form-header">
             <h1>Lupa Password?</h1>
-            <p>Masukkan nomor WhatsApp Anda yang terdaftar. Kami akan mengirimkan kode OTP untuk mengatur ulang password Anda.</p>
+            <p id="forgot-subtitle">
+                {{ $initialMethod === 'whatsapp' ? 'Masukkan nomor WhatsApp Anda yang terdaftar untuk menerima kode OTP.' : 'Masukkan alamat email Anda yang terdaftar untuk menerima tautan reset password.' }}
+            </p>
         </div>
 
-        <form action="{{ route('store.password.email') }}" method="POST">
+        {{-- Default: Email --}}
+        <form id="store-form-email" action="{{ route('store.password.email') }}" method="POST"
+            class="{{ $initialMethod === 'whatsapp' ? 'hidden' : '' }}">
             @csrf
-            
+            <input type="hidden" name="method" value="email">
+            <div class="form-group">
+                <label class="form-label" for="email">Alamat Email</label>
+                <input type="email" id="email" name="email" class="form-control" value="{{ old('email') }}" placeholder="contoh@email.com" required autofocus>
+            </div>
+            <button type="submit" class="btn-auth">Kirim Tautan Reset ke Email</button>
+        </form>
+
+        {{-- Opsi Lain: WhatsApp --}}
+        <form id="store-form-whatsapp" action="{{ route('store.password.email') }}" method="POST"
+            class="{{ $initialMethod === 'whatsapp' ? '' : 'hidden' }}">
+            @csrf
+            <input type="hidden" name="method" value="whatsapp">
             <div class="form-group">
                 <label class="form-label" for="phone">Nomor WhatsApp</label>
-                <input type="text" id="phone" name="phone" class="form-control" value="{{ old('phone') }}" placeholder="Contoh: 081234567890" required autofocus>
+                <input type="text" id="phone" name="phone" class="form-control" value="{{ old('phone') }}" placeholder="Contoh: 081234567890" required>
             </div>
-
-            <button type="submit" class="btn-auth">Kirim Kode OTP</button>
+            <button type="submit" class="btn-auth">Kirim Kode OTP WhatsApp</button>
         </form>
+
+        <div class="divider">atau</div>
+
+        <button type="button" id="store-toggle-method-btn" class="btn-alt">
+            @if ($initialMethod === 'whatsapp')
+                <i class="fas fa-envelope" style="color:#0076D6;"></i> Gunakan Email
+            @else
+                <i class="fab fa-whatsapp" style="color:#16a34a;"></i> Gunakan Nomor WhatsApp
+            @endif
+        </button>
     </div>
 
     <!-- SweetAlert2 -->
@@ -134,6 +197,25 @@
         @if (session('error'))
             Toast.fire({ icon: 'error', title: '{{ session('error') }}' });
         @endif
+
+        document.getElementById('store-toggle-method-btn').addEventListener('click', function() {
+            const formEmail = document.getElementById('store-form-email');
+            const formWa = document.getElementById('store-form-whatsapp');
+            const subtitle = document.getElementById('forgot-subtitle');
+            const showingEmail = !formEmail.classList.contains('hidden');
+
+            if (showingEmail) {
+                formEmail.classList.add('hidden');
+                formWa.classList.remove('hidden');
+                subtitle.textContent = 'Masukkan nomor WhatsApp Anda yang terdaftar untuk menerima kode OTP.';
+                this.innerHTML = '<i class="fas fa-envelope" style="color:#0076D6;"></i> Gunakan Email';
+            } else {
+                formWa.classList.add('hidden');
+                formEmail.classList.remove('hidden');
+                subtitle.textContent = 'Masukkan alamat email Anda yang terdaftar untuk menerima tautan reset password.';
+                this.innerHTML = '<i class="fab fa-whatsapp" style="color:#16a34a;"></i> Gunakan Nomor WhatsApp';
+            }
+        });
     </script>
 
 </body>

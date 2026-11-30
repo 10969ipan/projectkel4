@@ -69,6 +69,9 @@
 </head>
 
 <body class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-primary-50 to-primary-100">
+    @php
+        $initialMethod = old('method', $errors->has('phone') ? 'whatsapp' : 'email');
+    @endphp
     <div class="w-full max-w-md">
         <div class="login-card bg-white">
             <!-- Header -->
@@ -84,7 +87,9 @@
             <div class="p-8">
                 <div class="text-center mb-6">
                     <h2 class="text-2xl font-bold text-gray-800 mb-1">Lupa Password</h2>
-                    <p class="text-sm text-gray-600">Masukkan nomor WhatsApp terdaftar untuk menerima kode OTP verifikasi.</p>
+                    <p id="subtitle-text" class="text-sm text-gray-600">
+                        {{ $initialMethod === 'whatsapp' ? 'Masukkan nomor WhatsApp terdaftar untuk menerima kode OTP.' : 'Masukkan email akun dashboard Anda untuk menerima tautan reset password.' }}
+                    </p>
                 </div>
 
                 @if (session('status'))
@@ -113,8 +118,35 @@
                     </div>
                 @endif
 
-                <form action="{{ route('password.email') }}" method="POST" class="space-y-6">
+                {{-- Form Email (Default) --}}
+                <form id="form-email" action="{{ route('password.email') }}" method="POST"
+                    class="space-y-5 {{ $initialMethod === 'whatsapp' ? 'hidden' : '' }}">
                     @csrf
+                    <input type="hidden" name="method" value="email">
+
+                    <div>
+                        <label for="email" class="block text-sm font-medium text-gray-700 mb-2">Alamat Email</label>
+                        <div class="relative rounded-md shadow-sm">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fas fa-envelope text-gray-400" aria-hidden="true"></i>
+                            </div>
+                            <input id="email" name="email" type="email" autocomplete="email" required
+                                class="input-field block w-full pl-10 py-3 px-4 rounded-md focus:outline-none sm:text-sm"
+                                placeholder="alamat@email.com" value="{{ old('email') }}">
+                        </div>
+                    </div>
+
+                    <button type="submit"
+                        class="btn-primary w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                        <i class="fas fa-paper-plane mr-2" aria-hidden="true"></i> Kirim Tautan Reset ke Email
+                    </button>
+                </form>
+
+                {{-- Form WhatsApp (Opsi Lain) --}}
+                <form id="form-whatsapp" action="{{ route('password.email') }}" method="POST"
+                    class="space-y-5 {{ $initialMethod === 'whatsapp' ? '' : 'hidden' }}">
+                    @csrf
+                    <input type="hidden" name="method" value="whatsapp">
 
                     <div>
                         <label for="phone" class="block text-sm font-medium text-gray-700 mb-2">Nomor WhatsApp</label>
@@ -128,13 +160,30 @@
                         </div>
                     </div>
 
-                    <div>
-                        <button type="submit"
-                            class="btn-primary w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
-                            <i class="fab fa-whatsapp mr-2" aria-hidden="true"></i> Kirim Kode OTP
-                        </button>
-                    </div>
+                    <button type="submit"
+                        class="btn-primary w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                        <i class="fab fa-whatsapp mr-2" aria-hidden="true"></i> Kirim Kode OTP WhatsApp
+                    </button>
                 </form>
+
+                {{-- Divider & Toggle Opsi Lain --}}
+                <div class="relative my-6">
+                    <div class="absolute inset-0 flex items-center">
+                        <div class="w-full border-t border-gray-200"></div>
+                    </div>
+                    <div class="relative flex justify-center text-xs uppercase">
+                        <span class="bg-white px-3 text-gray-400 font-medium">atau</span>
+                    </div>
+                </div>
+
+                <button type="button" id="toggle-method-btn"
+                    class="w-full flex justify-center items-center py-2.5 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 transition">
+                    @if ($initialMethod === 'whatsapp')
+                        <i class="fas fa-envelope text-primary-500 mr-2"></i> Verifikasi via Email
+                    @else
+                        <i class="fab fa-whatsapp text-green-500 mr-2"></i> Verifikasi via Nomor WhatsApp
+                    @endif
+                </button>
 
                 <div class="mt-6 text-center">
                     <a href="{{ route('login') }}" class="text-sm font-medium text-primary-600 hover:text-primary-700 hover:underline">
@@ -144,6 +193,30 @@
             </div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const formEmail = document.getElementById('form-email');
+            const formWhatsapp = document.getElementById('form-whatsapp');
+            const toggleBtn = document.getElementById('toggle-method-btn');
+            const subtitle = document.getElementById('subtitle-text');
+
+            toggleBtn.addEventListener('click', function() {
+                const showingEmail = !formEmail.classList.contains('hidden');
+                if (showingEmail) {
+                    formEmail.classList.add('hidden');
+                    formWhatsapp.classList.remove('hidden');
+                    subtitle.textContent = 'Masukkan nomor WhatsApp terdaftar untuk menerima kode OTP.';
+                    toggleBtn.innerHTML = '<i class="fas fa-envelope text-primary-500 mr-2"></i> Verifikasi via Email';
+                } else {
+                    formWhatsapp.classList.add('hidden');
+                    formEmail.classList.remove('hidden');
+                    subtitle.textContent = 'Masukkan email akun dashboard Anda untuk menerima tautan reset password.';
+                    toggleBtn.innerHTML = '<i class="fab fa-whatsapp text-green-500 mr-2"></i> Verifikasi via Nomor WhatsApp';
+                }
+            });
+        });
+    </script>
 </body>
 
 </html>
