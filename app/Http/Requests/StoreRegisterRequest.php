@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreRegisterRequest extends FormRequest
 {
@@ -21,8 +22,24 @@ class StoreRegisterRequest extends FormRequest
     {
         return [
             'name'     => 'required|string|max:255',
-            'email'    => 'required|email|unique:users,email',
-            'phone'    => 'required|string|min:10|max:20|unique:users,phone',
+            'email'    => [
+                'required',
+                'email',
+                Rule::unique('users', 'email')->where(function ($query) {
+                    return $query->where('store_role', 'customer')
+                        ->orWhereIn('role', ['customer', 'pelanggan']);
+                }),
+            ],
+            'phone'    => [
+                'required',
+                'string',
+                'min:10',
+                'max:20',
+                Rule::unique('users', 'phone')->where(function ($query) {
+                    return $query->where('store_role', 'customer')
+                        ->orWhereIn('role', ['customer', 'pelanggan']);
+                }),
+            ],
             'password' => ['required', 'confirmed', \Illuminate\Validation\Rules\Password::min(8)->mixedCase()->numbers()->uncompromised()],
         ];
     }

@@ -122,4 +122,50 @@ class StoreVerificationAndResetTest extends TestCase
             'phone' => '083333444555',
         ])->assertRedirect(route('store.password.verify'));
     }
+
+    public function test_store_customer_can_register_using_same_email_and_phone_as_dashboard_user(): void
+    {
+        Notification::fake();
+
+        $staff = User::factory()->create([
+            'role' => 'staff',
+            'store_role' => null,
+            'email' => 'shared@sima.test',
+            'phone' => '085555666777',
+            'password' => Hash::make('Dashboard#Pass99'),
+            'email_verified_at' => now(),
+        ]);
+
+        // Daftar akun Store dengan email & phone yang sama persis
+        $this->post(route('store.register.store'), [
+            'name' => 'Shared Store Customer',
+            'email' => 'shared@sima.test',
+            'phone' => '085555666777',
+            'password' => 'Store#Pass99!XyZ',
+            'password_confirmation' => 'Store#Pass99!XyZ',
+        ])->assertRedirect(route('store.verification.notice'));
+
+        $customer = User::where('email', 'shared@sima.test')
+            ->where('store_role', 'customer')
+            ->first();
+
+        $this->assertNotNull($customer);
+        $this->assertNotEquals($staff->id, $customer->id);
+        $customer->forceFill(['email_verified_at' => now()])->save();
+
+        // Login ke Store menggunakan password Store
+        $this->post(route('store.login.post'), [
+            'email' => 'shared@sima.test',
+            'password' => 'Store#Pass99!XyZ',
+        ])->assertRedirect(route('store.index'));
+        $this->assertAuthenticatedAs($customer);
+        $this->post(route('store.logout'));
+
+        // Login ke Dashboard menggunakan password Dashboard
+        $this->post(route('login'), [
+            'email' => 'shared@sima.test',
+            'password' => 'Dashboard#Pass99',
+        ])->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($staff);
+    }
 }

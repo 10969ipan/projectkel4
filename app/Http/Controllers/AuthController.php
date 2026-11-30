@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 
 /**
  * CONTROLLER AUTENTIKASI
@@ -31,12 +32,16 @@ class AuthController extends Controller
             'password' => 'required',
         ]);
 
-        // 1. Validasi kredensial TANPA login dulu
-        if (Auth::validate($credentials)) {
-            $user = \App\Models\User::where('email', $credentials['email'])->first();
+        // 1. Cari akun internal (Admin / Staff) berdasarkan email, lalu cek password
+        $user = \App\Models\User::where('email', $credentials['email'])
+            ->where(function ($query) {
+                $query->whereNull('store_role')
+                    ->whereNotIn('role', ['customer', 'pelanggan']);
+            })
+            ->first();
 
+        if ($user && Hash::check($credentials['password'], $user->password)) {
             // 2. Cek Role: Pelanggan tidak diizinkan masuk ke Dashboard Admin
-            // Tampilkan pesan yang sama dengan login gagal (akun tidak dikenal)
             if (!$user->isInternal()) {
                 return back()->withErrors([
                     'email' => 'Email atau password yang Anda masukkan salah.',

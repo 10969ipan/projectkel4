@@ -68,7 +68,14 @@ class UserController extends Controller
         // VALIDASI INPUT
         $request->validate([
             'name' => 'required|string|max:255',                                    // Nama wajib diisi
-            'email' => 'required|email|unique:users',                               // Email wajib, format email, dan harus unik
+            'email' => [
+                'required',
+                'email',
+                Rule::unique('users', 'email')->where(function ($query) {
+                    return $query->whereNull('store_role')
+                        ->whereNotIn('role', ['customer', 'pelanggan']);
+                }),
+            ],
             'phone' => [
                 'nullable',
                 'string',
@@ -141,8 +148,15 @@ class UserController extends Controller
         // VALIDASI INPUT
         $rules = [
             'name' => 'required|string|max:255',
-            // Email harus unik, tapi abaikan email user ini sendiri
-            'email' => ['required', 'email', Rule::unique('users')->ignore($user->id)],
+            // Email harus unik di sesama akun internal, tapi abaikan email user ini sendiri
+            'email' => [
+                'required',
+                'email',
+                Rule::unique('users', 'email')->ignore($user->id)->where(function ($query) {
+                    return $query->whereNull('store_role')
+                        ->whereNotIn('role', ['customer', 'pelanggan']);
+                }),
+            ],
             'phone' => [
                 'nullable',
                 'string',
@@ -272,8 +286,15 @@ class UserController extends Controller
         // VALIDASI INPUT
         $request->validate([
             'name' => 'required|string|max:255',
-            // Email harus unik, tapi abaikan email user ini sendiri
-            'email' => ['required', 'email', Rule::unique('users')->ignore($user->id)],
+            // Email harus unik di sesama akun internal, tapi abaikan email user ini sendiri
+            'email' => [
+                'required',
+                'email',
+                Rule::unique('users', 'email')->ignore($user->id)->where(function ($query) {
+                    return $query->whereNull('store_role')
+                        ->whereNotIn('role', ['customer', 'pelanggan']);
+                }),
+            ],
             'phone' => [
                 'nullable',
                 'string',

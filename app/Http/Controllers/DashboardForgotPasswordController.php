@@ -37,9 +37,9 @@ class DashboardForgotPasswordController extends Controller
             'email.email' => 'Format email tidak valid.',
         ]);
 
-        $user = User::where('email', $request->email)->first();
+        $user = $this->findInternalUserByEmail($request->email);
 
-        if (!$user || !$user->isInternal()) {
+        if (!$user) {
             return back()->with('status', 'Jika email terdaftar sebagai akun dashboard, tautan reset password telah dikirim.');
         }
 
@@ -178,8 +178,8 @@ class DashboardForgotPasswordController extends Controller
                 'password.confirmed' => 'Konfirmasi password tidak cocok.',
             ]);
 
-            $user = User::where('email', $request->email)->first();
-            if (!$user || !$user->isInternal()) {
+            $user = $this->findInternalUserByEmail($request->email);
+            if (!$user) {
                 return back()->withErrors(['email' => 'Token reset password atau email tidak valid.']);
             }
 
@@ -243,6 +243,16 @@ class DashboardForgotPasswordController extends Controller
         return redirect()
             ->route('login')
             ->with('status', 'Password Anda berhasil direset. Silakan masuk dengan password baru.');
+    }
+
+    private function findInternalUserByEmail(string $email): ?User
+    {
+        return User::where('email', $email)
+            ->where(function ($query) {
+                $query->whereNull('store_role')
+                    ->whereNotIn('role', ['customer', 'pelanggan']);
+            })
+            ->first();
     }
 
     private function findInternalUserByPhone(string $phone): ?User

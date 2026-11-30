@@ -38,12 +38,16 @@ class StoreAuthController extends Controller
             'password' => 'required',
         ]);
 
-        // 1. Validasi kredensial TANPA login dulu
-        if (Auth::validate($credentials)) {
-            $user = \App\Models\User::where('email', $credentials['email'])->first();
+        // 1. Cari akun pelanggan Store berdasarkan email, lalu verifikasi password
+        $user = \App\Models\User::where('email', $credentials['email'])
+            ->where(function ($query) {
+                $query->where('store_role', 'customer')
+                    ->orWhereIn('role', ['customer', 'pelanggan']);
+            })
+            ->first();
 
+        if ($user && Hash::check($credentials['password'], $user->password)) {
             // 2. Cek Role: Admin dan Staff tidak dikenal di sistem Store
-            // Tampilkan pesan yang sama dengan login gagal (akun tidak dikenal)
             if ($user->isInternal()) {
                 return back()->withErrors([
                     'email' => 'Email atau password yang Anda masukkan salah.',
@@ -329,8 +333,13 @@ class StoreAuthController extends Controller
         $user = User::where('google_id', $googleUser->getId())->first();
 
         if (!$user) {
-            // Coba cari berdasarkan email (user mungkin sudah daftar manual)
-            $user = User::where('email', $googleUser->getEmail())->first();
+            // Coba cari berdasarkan email khusus akun customer (jangan ambil akun internal dashboard)
+            $user = User::where('email', $googleUser->getEmail())
+                ->where(function ($query) {
+                    $query->where('store_role', 'customer')
+                        ->orWhereIn('role', ['customer', 'pelanggan']);
+                })
+                ->first();
 
             if ($user) {
                 // Link akun manual ke Google
