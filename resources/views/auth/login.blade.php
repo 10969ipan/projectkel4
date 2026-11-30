@@ -72,11 +72,11 @@
     <div class="w-full max-w-md">
         <div class="login-card bg-white">
             <!-- Header -->
-            <div class="bg-blue-600 py-6 px-8 text-center">
+            <div class="bg-primary-500 py-6 px-8 text-center">
                 <div class="flex flex-col items-center justify-center space-y-2">
                     <img src="{{ asset('image/sima1.png') }}" alt="SIMA-APOTEK" class="h-20 w-20" />
                     <h1 class="text-2xl font-black text-white tracking-widest">SIMA-APOTEK</h1>
-                    <p class="text-blue-100 text-xs font-bold uppercase tracking-tighter">Pharmacy Management System</p>
+                    <p class="text-primary-100 text-xs font-bold uppercase tracking-tighter">Pharmacy Management System</p>
                 </div>
             </div>
             <!-- Form -->
@@ -85,6 +85,19 @@
                     <h2 class="text-2xl font-bold text-gray-800 mb-1">Masuk ke Akun Anda</h2>
                     <p class="text-gray-600">Silakan masuk untuk mengakses dashboard</p>
                 </div>
+
+                @if (session('status') || session('success'))
+                    <div class="mb-6 bg-green-50 border-l-4 border-green-400 p-4 rounded">
+                        <div class="flex">
+                            <div class="flex-shrink-0">
+                                <i class="fas fa-check-circle text-green-500 mt-1"></i>
+                            </div>
+                            <div class="ml-3">
+                                <p class="text-sm text-green-700">{{ session('status') ?? session('success') }}</p>
+                            </div>
+                        </div>
+                    </div>
+                @endif
 
                 @if ($errors->any())
                     <div class="mb-6 bg-red-50 border-l-4 border-red-400 p-4 rounded">
@@ -115,7 +128,12 @@
                     </div>
 
                     <div>
-                        <label for="password" class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                        <div class="flex items-center justify-between mb-2">
+                            <label for="password" class="block text-sm font-medium text-gray-700">Password</label>
+                            <a href="{{ route('password.request') }}" class="text-xs font-medium text-primary-600 hover:text-primary-700 hover:underline">
+                                Lupa Password?
+                            </a>
+                        </div>
                         <div class="relative rounded-md shadow-sm">
                             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                 <i class="fas fa-lock text-gray-400" aria-hidden="true"></i>

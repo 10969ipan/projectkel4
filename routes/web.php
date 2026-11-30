@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardForgotPasswordController;
 
 /*
 |--------------------------------------------------------------------------
@@ -24,6 +25,14 @@ Route::get('/login', function () {
 
 Route::post('/login', [AuthController::class, 'login'])->name('login');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+// Dashboard Forgot & Reset Password (Staff & Admin)
+Route::middleware('guest')->group(function () {
+    Route::get('/forgot-password', [DashboardForgotPasswordController::class, 'showForgotForm'])->name('password.request');
+    Route::post('/forgot-password', [DashboardForgotPasswordController::class, 'sendResetLink'])->name('password.email');
+    Route::get('/reset-password/{token}', [DashboardForgotPasswordController::class, 'showResetForm'])->name('password.reset');
+    Route::post('/reset-password', [DashboardForgotPasswordController::class, 'resetPassword'])->name('password.update');
+});
 
 // Temporary Migration Route
 Route::get('/run-migration', function () {
