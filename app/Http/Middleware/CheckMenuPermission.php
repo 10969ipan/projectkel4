@@ -20,7 +20,9 @@ class CheckMenuPermission
             'transactions.index', 'transactions.create', 'transactions.store'
         ],
         'item_requests' => [
-            'item-requests.index', 'item-requests.show', 'item-requests.create', 'item-requests.store', 'item-requests.approve', 'item-requests.reject'
+            'item-requests.index', 'item-requests.show', 'item-requests.create', 'item-requests.store',
+            'item-requests.approve', 'item-requests.reject', 'item-requests.cancel',
+            'item-requests.prepare', 'item-requests.complete'
         ],
         'store_transactions' => [
             'admin.pharmacare.transactions', 'admin.pharmacare.transactions.update'

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * MODEL ITEM REQUEST (PERMINTAAN BARANG)
@@ -50,21 +51,42 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class ItemRequest extends Model
 {
+    public const STATUS_PENDING = 'pending';
+    public const STATUS_APPROVED = 'approved';
+    public const STATUS_PARTIALLY_APPROVED = 'partially_approved';
+    public const STATUS_READY = 'ready';
+    public const STATUS_COMPLETED = 'completed';
+    public const STATUS_REJECTED = 'rejected';
+    public const STATUS_CANCELLED = 'cancelled';
+
+    public const PRIORITY_NORMAL = 'normal';
+    public const PRIORITY_URGENT = 'urgent';
+
     /**
      * MASS ASSIGNMENT
      * 
      * Kolom yang boleh diisi secara mass assignment
      */
     protected $fillable = [
-        'item_id',          // ID barang yang diminta
+        'request_code',     // Nomor dokumen permintaan (contoh: REQ-202611-0001)
+        'item_id',          // ID barang (legacy single-item, nullable untuk multi-item)
         'user_id',          // ID staff yang membuat permintaan
-        'quantity',         // Jumlah yang diminta
+        'quantity',         // Jumlah (legacy single-item, nullable untuk multi-item)
         'type',             // Jenis: 'in' (tambah stok), 'out' (kurangi stok)
-        'reason',           // Alasan permintaan (wajib, contoh: "Untuk kebutuhan proyek X")
-        'status',           // Status: 'pending', 'approved', 'rejected'
+        'priority',         // Prioritas: 'normal', 'urgent'
+        'department',       // Unit/Ruangan tujuan
+        'needed_by',        // Tanggal dibutuhkan
+        'reason',           // Alasan permintaan
+        'status',           // Status: pending, approved, partially_approved, ready, completed, rejected, cancelled
         'rejection_reason', // Alasan penolakan (diisi jika rejected)
+        'approval_note',    // Catatan persetujuan / penyesuaian dari admin
         'processed_by',     // ID admin yang memproses (approve/reject)
-        'processed_at'      // Waktu pemrosesan
+        'processed_at',     // Waktu pemrosesan
+        'prepared_by',      // ID petugas yang menyiapkan obat (FEFO/Batch)
+        'prepared_at',      // Waktu selesai disiapkan
+        'received_by',      // ID penerima saat serah terima
+        'received_at',      // Waktu serah terima selesai
+        'cancelled_at',     // Waktu pembatalan oleh staff
     ];
 
     /**
@@ -75,7 +97,11 @@ class ItemRequest extends Model
      * @var array<string, string>
      */
     protected $casts = [
-        'processed_at' => 'datetime',  // Cast ke Carbon datetime object
+        'needed_by' => 'date',
+        'processed_at' => 'datetime',
+        'prepared_at' => 'datetime',
+        'received_at' => 'datetime',
+        'cancelled_at' => 'datetime',
     ];
 
     // ========================================================================
@@ -137,5 +163,99 @@ class ItemRequest extends Model
     public function processedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'processed_by');
+    }
+
+    public function preparedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'prepared_by');
+    }
+
+    public function receivedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'received_by');
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(ItemRequestItem::class);
+    }
+
+    public function logs(): HasMany
+    {
+        return $this->hasMany(ItemRequestLog::class)->orderByDesc('created_at')->orderByDesc('id');
+    }
+
+    public static function generateRequestCode(): string
+    {
+        $prefix = 'REQ-' . now()->format('Ym') . '-';
+        $latest = static::where('request_code', 'like', $prefix . '%')
+            ->orderByDesc('id')
+            ->value('request_code');
+
+        $nextNumber = 1;
+        if ($latest) {
+            $parts = explode('-', $latest);
+            $nextNumber = ((int) end($parts)) + 1;
+        }
+
+        return $prefix . str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT);
+    }
+
+    public function recordLog(string $action, ?string $fromStatus, string $toStatus, ?string $note = null, ?int $userId = null): ItemRequestLog
+    {
+        return $this->logs()->create([
+            'user_id' => $userId ?? auth()->id(),
+            'action' => $action,
+            'from_status' => $fromStatus,
+            'to_status' => $toStatus,
+            'note' => $note,
+            'created_at' => now(),
+        ]);
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return match ($this->status) {
+            self::STATUS_PENDING => 'Menunggu Review',
+            self::STATUS_APPROVED => 'Disetujui Penuh',
+            self::STATUS_PARTIALLY_APPROVED => 'Disetujui Sebagian',
+            self::STATUS_READY => 'Siap Diambil',
+            self::STATUS_COMPLETED => 'Selesai',
+            self::STATUS_REJECTED => 'Ditolak',
+            self::STATUS_CANCELLED => 'Dibatalkan',
+            default => ucfirst($this->status),
+        };
+    }
+
+    public function getStatusBadgeClassAttribute(): string
+    {
+        return match ($this->status) {
+            self::STATUS_PENDING => 'bg-yellow-100 text-yellow-800',
+            self::STATUS_APPROVED => 'bg-blue-100 text-blue-800',
+            self::STATUS_PARTIALLY_APPROVED => 'bg-indigo-100 text-indigo-800',
+            self::STATUS_READY => 'bg-purple-100 text-purple-800',
+            self::STATUS_COMPLETED => 'bg-green-100 text-green-800',
+            self::STATUS_REJECTED => 'bg-red-100 text-red-800',
+            self::STATUS_CANCELLED => 'bg-gray-100 text-gray-700',
+            default => 'bg-gray-100 text-gray-800',
+        };
+    }
+
+    public function getTotalRequestedQtyAttribute(): int
+    {
+        if ($this->relationLoaded('items') ? $this->items->isNotEmpty() : $this->items()->exists()) {
+            return (int) $this->items->sum('requested_qty');
+        }
+
+        return (int) ($this->quantity ?? 0);
+    }
+
+    public function getTotalApprovedQtyAttribute(): int
+    {
+        if ($this->relationLoaded('items') ? $this->items->isNotEmpty() : $this->items()->exists()) {
+            return (int) $this->items->sum('approved_qty');
+        }
+
+        return (int) ($this->quantity ?? 0);
     }
 }

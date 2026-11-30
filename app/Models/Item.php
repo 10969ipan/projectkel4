@@ -56,6 +56,7 @@ class Item extends Model
         'category_id',      // ID kategori
         'unit_id',          // ID satuan
         'stock',            // TOTAL stok dari semua batch
+        'reserved_stock',   // Stok yang direservasi untuk permintaan yang disetujui
         'price',            // Harga
         'description',      // Deskripsi
         'requires_prescription',
@@ -124,5 +125,13 @@ class Item extends Model
     public function subscriptions(): HasMany
     {
         return $this->hasMany(Subscription::class);
+    }
+
+    /**
+     * Stok tersedia yang belum direservasi oleh permintaan yang disetujui.
+     */
+    public function getAvailableStockAttribute(): int
+    {
+        return max(0, (int) $this->stock - (int) ($this->reserved_stock ?? 0));
     }
 }

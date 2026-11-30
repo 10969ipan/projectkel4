@@ -145,8 +145,8 @@ class ReportController extends Controller
      */
     public function requestReport(Request $request): View
     {
-        // Query permintaan barang dengan relasi item, user, dan processedBy
-        $requests = ItemRequest::with(['item', 'user', 'processedBy'])
+        // Query permintaan barang dengan relasi item, items, user, dan processedBy
+        $requests = ItemRequest::with(['item.unit', 'items.item.unit', 'user', 'processedBy'])
             // FILTER STATUS: Jika ada parameter status
             // Tampilkan hanya permintaan dengan status tertentu
             ->when($request->status, function ($query) use ($request) {
@@ -180,7 +180,7 @@ class ReportController extends Controller
     public function downloadRequestReport(Request $request): Response
     {
         // Query permintaan dengan filter yang sama
-        $requests = ItemRequest::with(['item', 'user', 'processedBy'])
+        $requests = ItemRequest::with(['item.unit', 'items.item.unit', 'user', 'processedBy'])
             ->when($request->status, function ($query) use ($request) {
                 $query->where('status', $request->status);
             })

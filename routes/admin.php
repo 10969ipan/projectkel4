@@ -73,4 +73,7 @@ Route::middleware(['auth', 'backoffice', 'menu_permission'])->group(function () 
     Route::resource('item-requests', ItemRequestController::class)->except(['edit', 'update', 'destroy']);
     Route::post('/item-requests/{item_request}/approve', [ItemRequestController::class, 'approve'])->name('item-requests.approve');
     Route::post('/item-requests/{item_request}/reject', [ItemRequestController::class, 'reject'])->name('item-requests.reject');
+    Route::post('/item-requests/{item_request}/cancel', [ItemRequestController::class, 'cancel'])->name('item-requests.cancel');
+    Route::post('/item-requests/{item_request}/prepare', [ItemRequestController::class, 'prepare'])->name('item-requests.prepare');
+    Route::post('/item-requests/{item_request}/complete', [ItemRequestController::class, 'complete'])->name('item-requests.complete');
 });
