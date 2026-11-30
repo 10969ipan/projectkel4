@@ -3,7 +3,7 @@
 @section('title', 'Manajemen Permintaan Obat')
 
 @section('header')
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div class="w-full flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold text-gray-900">Manajemen Permintaan Obat</h1>
             <p class="text-sm text-gray-500 mt-1">Alur pengajuan, persetujuan (penuh/sebagian), penyiapan batch FEFO, dan serah terima.</p>

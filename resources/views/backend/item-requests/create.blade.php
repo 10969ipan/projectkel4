@@ -3,7 +3,7 @@
 @section('title', 'Buat Permintaan Obat Baru')
 
 @section('header')
-    <div class="flex items-center justify-between">
+    <div class="w-full flex items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold text-gray-900">Buat Permintaan Obat Baru</h1>
             <p class="text-sm text-gray-500 mt-1">Ajukan satu atau beberapa obat sekaligus dalam satu nomor dokumen permintaan.</p>

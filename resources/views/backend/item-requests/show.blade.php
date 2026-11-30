@@ -3,7 +3,7 @@
 @section('title', 'Detail Permintaan ' . ($itemRequest->request_code ?? '#' . $itemRequest->id))
 
 @section('header')
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div class="w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
             <div class="flex items-center gap-3">
                 <h1 class="text-2xl font-bold text-gray-900">{{ $itemRequest->request_code ?? 'Permintaan #' . $itemRequest->id }}</h1>
