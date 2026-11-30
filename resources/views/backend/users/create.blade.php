@@ -93,6 +93,16 @@
                         </div>
                     </div>
 
+                    <div>
+                        <label for="phone" class="block text-sm font-bold text-gray-700 mb-1">Nomor WhatsApp</label>
+                        <input type="text" name="phone" id="phone" value="{{ old('phone') }}" placeholder="Contoh: 081234567890"
+                            class="mt-1 focus:ring-primary-500 focus:border-primary-500 block w-full shadow-sm sm:text-sm border-gray-300 rounded-lg px-3 py-2.5 border transition-all">
+                        <p class="mt-1 text-xs text-gray-400">Digunakan untuk verifikasi OTP lupa password dashboard.</p>
+                        @error('phone')
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
                             <label for="password" class="block text-sm font-bold text-gray-700 mb-1">Kata Sandi (Password)</label>

@@ -69,6 +69,7 @@ class UserController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',                                    // Nama wajib diisi
             'email' => 'required|email|unique:users',                               // Email wajib, format email, dan harus unik
+            'phone' => 'nullable|string|max:20|unique:users,phone',                 // Nomor WhatsApp opsional, unik jika diisi
             'password' => 'required|string|min:8',                                  // Password minimal 8 karakter
             'role' => 'required|string|max:50',                             // Peran user: admin, staff, atau kustom lainnya
             'menu_permissions' => 'nullable|array',                                 // Izin navigasi
@@ -80,6 +81,7 @@ class UserController extends Controller
         $data = [
             'name' => $request->name,
             'email' => $request->email,
+            'phone' => $request->phone,
             // KEAMANAN: Hash password menggunakan bcrypt sebelum disimpan
             'password' => Hash::make($request->password),
             'role' => $request->role,
@@ -133,6 +135,7 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             // Email harus unik, tapi abaikan email user ini sendiri
             'email' => ['required', 'email', Rule::unique('users')->ignore($user->id)],
+            'phone' => ['nullable', 'string', 'max:20', Rule::unique('users', 'phone')->ignore($user->id)],
             // Password opsional (nullable) - hanya diupdate jika diisi
             'password' => 'nullable|string|min:8',
             'profile_photo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
@@ -151,6 +154,7 @@ class UserController extends Controller
         $data = [
             'name' => $request->name,
             'email' => $request->email,
+            'phone' => $request->phone,
         ];
 
         // Hanya update role dan permissions jika tidak sedang mengedit diri sendiri (keamanan lockout)
@@ -254,6 +258,7 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             // Email harus unik, tapi abaikan email user ini sendiri
             'email' => ['required', 'email', Rule::unique('users')->ignore($user->id)],
+            'phone' => ['nullable', 'string', 'max:20', Rule::unique('users', 'phone')->ignore($user->id)],
             // Password opsional - hanya diupdate jika diisi
             'password' => 'nullable|string|min:8',
             'profile_photo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
@@ -263,6 +268,7 @@ class UserController extends Controller
         $data = [
             'name' => $request->name,
             'email' => $request->email,
+            'phone' => $request->phone,
         ];
 
         // UPDATE PASSWORD (hanya jika diisi)
