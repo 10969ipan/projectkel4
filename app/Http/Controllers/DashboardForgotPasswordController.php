@@ -27,9 +27,9 @@ class DashboardForgotPasswordController extends Controller
             'phone.required' => 'Nomor WhatsApp wajib diisi.',
         ]);
 
-        $user = User::where('phone', $request->phone)->first();
+        $user = $this->findInternalUserByPhone($request->phone);
 
-        if (!$user || !$user->isInternal()) {
+        if (!$user) {
             return back()
                 ->withInput($request->only('phone'))
                 ->withErrors(['phone' => 'Nomor WhatsApp tidak terdaftar sebagai akun dashboard.']);
@@ -141,8 +141,8 @@ class DashboardForgotPasswordController extends Controller
                 ->withErrors(['phone' => 'Sesi tidak valid. Silakan ulangi proses.']);
         }
 
-        $user = User::where('phone', $phone)->first();
-        if (!$user || !$user->isInternal()) {
+        $user = $this->findInternalUserByPhone($phone);
+        if (!$user) {
             return redirect()
                 ->route('password.request')
                 ->withErrors(['phone' => 'Akun tidak ditemukan.']);
@@ -163,5 +163,15 @@ class DashboardForgotPasswordController extends Controller
         return redirect()
             ->route('login')
             ->with('status', 'Password Anda berhasil direset. Silakan masuk dengan password baru.');
+    }
+
+    private function findInternalUserByPhone(string $phone): ?User
+    {
+        return User::where('phone', $phone)
+            ->where(function ($query) {
+                $query->whereNull('store_role')
+                    ->whereNotIn('role', ['customer', 'pelanggan']);
+            })
+            ->first();
     }
 }

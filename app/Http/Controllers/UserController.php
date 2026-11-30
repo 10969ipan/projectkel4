@@ -69,7 +69,15 @@ class UserController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',                                    // Nama wajib diisi
             'email' => 'required|email|unique:users',                               // Email wajib, format email, dan harus unik
-            'phone' => 'nullable|string|max:20|unique:users,phone',                 // Nomor WhatsApp opsional, unik jika diisi
+            'phone' => [
+                'nullable',
+                'string',
+                'max:20',
+                Rule::unique('users', 'phone')->where(function ($query) {
+                    return $query->whereNull('store_role')
+                        ->whereNotIn('role', ['customer', 'pelanggan']);
+                }),
+            ],
             'password' => 'required|string|min:8',                                  // Password minimal 8 karakter
             'role' => 'required|string|max:50',                             // Peran user: admin, staff, atau kustom lainnya
             'menu_permissions' => 'nullable|array',                                 // Izin navigasi
@@ -135,7 +143,15 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             // Email harus unik, tapi abaikan email user ini sendiri
             'email' => ['required', 'email', Rule::unique('users')->ignore($user->id)],
-            'phone' => ['nullable', 'string', 'max:20', Rule::unique('users', 'phone')->ignore($user->id)],
+            'phone' => [
+                'nullable',
+                'string',
+                'max:20',
+                Rule::unique('users', 'phone')->ignore($user->id)->where(function ($query) {
+                    return $query->whereNull('store_role')
+                        ->whereNotIn('role', ['customer', 'pelanggan']);
+                }),
+            ],
             // Password opsional (nullable) - hanya diupdate jika diisi
             'password' => 'nullable|string|min:8',
             'profile_photo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
@@ -258,7 +274,15 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             // Email harus unik, tapi abaikan email user ini sendiri
             'email' => ['required', 'email', Rule::unique('users')->ignore($user->id)],
-            'phone' => ['nullable', 'string', 'max:20', Rule::unique('users', 'phone')->ignore($user->id)],
+            'phone' => [
+                'nullable',
+                'string',
+                'max:20',
+                Rule::unique('users', 'phone')->ignore($user->id)->where(function ($query) {
+                    return $query->whereNull('store_role')
+                        ->whereNotIn('role', ['customer', 'pelanggan']);
+                }),
+            ],
             // Password opsional - hanya diupdate jika diisi
             'password' => 'nullable|string|min:8',
             'profile_photo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
