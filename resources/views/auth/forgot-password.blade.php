@@ -84,7 +84,7 @@
             <div class="p-8">
                 <div class="text-center mb-6">
                     <h2 class="text-2xl font-bold text-gray-800 mb-1">Lupa Password</h2>
-                    <p class="text-sm text-gray-600">Masukkan email akun dashboard Anda untuk menerima tautan reset password.</p>
+                    <p class="text-sm text-gray-600">Masukkan nomor WhatsApp terdaftar untuk menerima kode OTP verifikasi.</p>
                 </div>
 
                 @if (session('status'))
@@ -117,21 +117,21 @@
                     @csrf
 
                     <div>
-                        <label for="email" class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                        <label for="phone" class="block text-sm font-medium text-gray-700 mb-2">Nomor WhatsApp</label>
                         <div class="relative rounded-md shadow-sm">
                             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                <i class="fas fa-envelope text-gray-400" aria-hidden="true"></i>
+                                <i class="fab fa-whatsapp text-green-500" aria-hidden="true"></i>
                             </div>
-                            <input id="email" name="email" type="email" autocomplete="email" required
+                            <input id="phone" name="phone" type="text" autocomplete="tel" required
                                 class="input-field block w-full pl-10 py-3 px-4 rounded-md focus:outline-none sm:text-sm"
-                                placeholder="alamat@email.com" value="{{ old('email') }}">
+                                placeholder="Contoh: 081234567890" value="{{ old('phone') }}">
                         </div>
                     </div>
 
                     <div>
                         <button type="submit"
                             class="btn-primary w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
-                            <i class="fas fa-paper-plane mr-2" aria-hidden="true"></i> Kirim Tautan Reset
+                            <i class="fab fa-whatsapp mr-2" aria-hidden="true"></i> Kirim Kode OTP
                         </button>
                     </div>
                 </form>

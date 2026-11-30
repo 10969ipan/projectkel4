@@ -3,65 +3,66 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use Illuminate\Auth\Notifications\ResetPassword;
+use App\Services\WhatsAppService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class DashboardForgotPasswordTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_internal_user_can_request_and_reset_dashboard_password(): void
+    public function test_internal_user_can_reset_dashboard_password_via_whatsapp_otp(): void
     {
-        Notification::fake();
-
         $staff = User::factory()->create([
             'role' => 'staff',
             'email' => 'staff@sima.test',
+            'phone' => '081234567890',
             'password' => Hash::make('oldpassword123'),
         ]);
 
-        $this->get(route('password.request'))->assertOk();
-
-        $this->post(route('password.email'), ['email' => 'staff@sima.test'])
-            ->assertSessionHas('status');
-
-        $token = null;
-        Notification::assertSentTo($staff, ResetPassword::class, function ($notification) use (&$token) {
-            $token = $notification->token;
-            return true;
+        $this->mock(WhatsAppService::class, function ($mock) {
+            $mock->shouldReceive('sendMessage')
+                ->once()
+                ->with('081234567890', \Mockery::type('string'))
+                ->andReturn(true);
         });
 
-        $this->assertNotNull($token);
+        // 1. Request OTP
+        $this->post(route('password.email'), ['phone' => '081234567890'])
+            ->assertRedirect(route('password.verify'));
 
-        $this->get(route('password.reset', ['token' => $token, 'email' => 'staff@sima.test']))
-            ->assertOk();
+        $otpRecord = DB::table('whatsapp_otps')->where('phone', '081234567890')->first();
+        $this->assertNotNull($otpRecord);
 
+        // 2. Verify OTP
+        $this->post(route('password.verify.submit'), ['otp' => $otpRecord->otp])
+            ->assertRedirect(route('password.reset'));
+
+        // 3. Reset Password
         $this->post(route('password.update'), [
-            'token' => $token,
-            'email' => 'staff@sima.test',
             'password' => 'newpassword123',
             'password_confirmation' => 'newpassword123',
         ])->assertRedirect(route('login'));
 
         $this->assertTrue(Hash::check('newpassword123', $staff->fresh()->password));
+        $this->assertDatabaseMissing('whatsapp_otps', ['phone' => '081234567890']);
     }
 
-    public function test_non_internal_customer_does_not_receive_dashboard_reset_email(): void
+    public function test_non_internal_customer_cannot_request_dashboard_whatsapp_otp(): void
     {
-        Notification::fake();
-
-        $customer = User::factory()->create([
+        User::factory()->create([
             'role' => 'pelanggan',
             'store_role' => 'customer',
-            'email' => 'customer@sima.test',
+            'phone' => '089999999999',
         ]);
 
-        $this->post(route('password.email'), ['email' => 'customer@sima.test'])
-            ->assertSessionHas('status');
+        $this->mock(WhatsAppService::class, function ($mock) {
+            $mock->shouldNotReceive('sendMessage');
+        });
 
-        Notification::assertNotSentTo($customer, ResetPassword::class);
+        $this->post(route('password.email'), ['phone' => '089999999999'])
+            ->assertSessionHasErrors('phone');
     }
 }

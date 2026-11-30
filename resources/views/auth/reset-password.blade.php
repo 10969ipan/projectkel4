@@ -87,6 +87,19 @@
                     <p class="text-sm text-gray-600">Masukkan password baru untuk akun dashboard Anda.</p>
                 </div>
 
+                @if (session('status'))
+                    <div class="mb-6 bg-green-50 border-l-4 border-green-400 p-4 rounded">
+                        <div class="flex">
+                            <div class="flex-shrink-0">
+                                <i class="fas fa-check-circle text-green-500 mt-1"></i>
+                            </div>
+                            <div class="ml-3">
+                                <p class="text-sm text-green-700">{{ session('status') }}</p>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
                 @if ($errors->any())
                     <div class="mb-6 bg-red-50 border-l-4 border-red-400 p-4 rounded">
                         <div class="flex">
@@ -102,19 +115,6 @@
 
                 <form action="{{ route('password.update') }}" method="POST" class="space-y-5">
                     @csrf
-                    <input type="hidden" name="token" value="{{ $token }}">
-
-                    <div>
-                        <label for="email" class="block text-sm font-medium text-gray-700 mb-2">Email</label>
-                        <div class="relative rounded-md shadow-sm">
-                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                <i class="fas fa-envelope text-gray-400" aria-hidden="true"></i>
-                            </div>
-                            <input id="email" name="email" type="email" autocomplete="email" required
-                                class="input-field block w-full pl-10 py-3 px-4 rounded-md focus:outline-none sm:text-sm"
-                                placeholder="alamat@email.com" value="{{ old('email', $email) }}">
-                        </div>
-                    </div>
 
                     <div>
                         <label for="password" class="block text-sm font-medium text-gray-700 mb-2">Password Baru</label>
